@@ -47,3 +47,26 @@ export const reportQuery = (id: string) =>
 
 export type Vehicle = Tables<"vehicles">;
 export type Report = Tables<"inspection_reports">;
+
+export const meQuery = () =>
+  queryOptions({
+    queryKey: ["me"],
+    queryFn: async () => {
+      const { data: userData, error } = await supabase.auth.getUser();
+      if (error || !userData.user) throw error ?? new Error("Not signed in");
+      const user = userData.user;
+      const { data: roles, error: rolesError } = await supabase
+        .from("user_roles")
+        .select("role")
+        .eq("user_id", user.id);
+      if (rolesError) throw rolesError;
+      const meta = user.user_metadata as Record<string, unknown>;
+      const fullName = typeof meta["full_name"] === "string" ? meta["full_name"] : "";
+      return {
+        userId: user.id,
+        email: user.email ?? "",
+        displayName: fullName,
+        isAdmin: roles.some((r) => r.role === "admin"),
+      };
+    },
+  });

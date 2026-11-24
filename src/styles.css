@@ -77,6 +77,9 @@
   --color-warning: var(--warning);
   --color-warning-foreground: var(--warning-foreground);
   --color-border-strong: var(--border-strong);
+  --color-google-bg: var(--google-bg);
+  --color-google-border: var(--google-border);
+  --color-google-text: var(--google-text);
   --shadow-glow-primary: var(--glow-primary);
   --shadow-glow-success: var(--glow-success);
   --shadow-glow-destructive: var(--glow-destructive);
@@ -110,6 +113,9 @@
   --success-foreground: oklch(0.145 0.02 258);
   --warning: oklch(0.8 0.16 75);
   --warning-foreground: oklch(0.145 0.02 258);
+  --google-bg: oklch(0.18 0.003 286);
+  --google-border: oklch(0.64 0.005 150);
+  --google-text: oklch(0.91 0.003 150);
   --border: oklch(0.28 0.03 260);
   --border-strong: oklch(0.37 0.03 258);
   --input: oklch(0.28 0.03 260);

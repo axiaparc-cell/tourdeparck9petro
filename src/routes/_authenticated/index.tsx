@@ -6,14 +6,13 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { CONTROL_POINTS } from "@/lib/control-points";
 import { buildItems, countStartedToday, formatShortDate } from "@/lib/inspection";
-import { reportsQuery, vehiclesQuery, type Vehicle } from "@/lib/queries";
+import { meQuery, reportsQuery, vehiclesQuery, type Vehicle } from "@/lib/queries";
 import { VehicleCard } from "@/components/VehicleCard";
 import { StatusDot } from "@/components/StatusDot";
 import { cn } from "@/lib/utils";
+import { DRIVER_KEY } from "@/lib/driver";
 
-export const DRIVER_KEY = "ct_driver";
-
-export const Route = createFileRoute("/")({
+export const Route = createFileRoute("/_authenticated/")({
   head: () => ({
     meta: [
       { title: "Accueil — Contrôle Tournée" },
@@ -28,6 +27,7 @@ export const Route = createFileRoute("/")({
     Promise.all([
       context.queryClient.ensureQueryData(vehiclesQuery()),
       context.queryClient.ensureQueryData(reportsQuery(10)),
+      context.queryClient.ensureQueryData(meQuery()),
     ]),
   component: Home,
 });
@@ -37,13 +37,14 @@ function Home() {
   const queryClient = useQueryClient();
   const { data: vehicles } = useSuspenseQuery(vehiclesQuery());
   const { data: reports } = useSuspenseQuery(reportsQuery(10));
+  const { data: me } = useSuspenseQuery(meQuery());
   const [selected, setSelected] = useState<Vehicle | null>(null);
   const [driverName, setDriverName] = useState("");
   const [starting, setStarting] = useState(false);
 
   useEffect(() => {
-    setDriverName(localStorage.getItem(DRIVER_KEY) ?? "");
-  }, []);
+    setDriverName(localStorage.getItem(DRIVER_KEY) ?? me.displayName);
+  }, [me.displayName]);
 
   const startInspection = async () => {
     if (!selected || !driverName.trim()) return;
@@ -61,6 +62,7 @@ function Home() {
           overall_status: "pending",
           started_date: new Date().toISOString(),
           items: buildItems(CONTROL_POINTS),
+          created_by: me.userId,
         })
         .select("id")
         .single();
@@ -103,9 +105,13 @@ function Home() {
         {vehicles.length === 0 ? (
           <div className="panel space-y-2 p-4 text-center">
             <div className="text-sm text-muted-foreground">Aucun véhicule enregistré.</div>
-            <Link to="/settings" className="text-xs font-medium text-primary hover:text-primary-hover">
-              Ajouter un véhicule dans les paramètres
-            </Link>
+            {me.isAdmin ? (
+              <Link to="/settings" className="text-xs font-medium text-primary hover:text-primary-hover">
+                Ajouter un véhicule dans les paramètres
+              </Link>
+            ) : (
+              <div className="text-xs text-subtle-foreground">Demandez au gestionnaire de flotte d'ajouter les véhicules.</div>
+            )}
           </div>
         ) : (
           <div className="space-y-2">

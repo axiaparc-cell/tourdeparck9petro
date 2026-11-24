@@ -8,6 +8,13 @@
       "when": 1795510529538,
       "tag": "0000_create_fleet_inspections",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1795510740753,
+      "tag": "0001_restrict_fleet_access",
+      "breakpoints": true
     }
   ]
 }

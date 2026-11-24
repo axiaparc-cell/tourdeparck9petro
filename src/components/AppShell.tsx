@@ -1,22 +1,42 @@
-import { Link } from "@tanstack/react-router";
-import { Home, FileText, Settings, ScanLine } from "lucide-react";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { useQueryClient } from "@tanstack/react-query";
+import { Home, FileText, Settings, ScanLine, LogOut } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
 import type { ReactNode } from "react";
 
 export const APP_NAME = "Contrôle Tournée";
 
 export function AppShell({ children }: { children: ReactNode }) {
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
+
+  const signOut = async () => {
+    await queryClient.cancelQueries();
+    queryClient.clear();
+    await supabase.auth.signOut();
+    navigate({ to: "/auth", search: {}, replace: true });
+  };
+
   return (
     <div className="mx-auto flex min-h-screen max-w-md flex-col bg-background">
       <header className="sticky top-0 z-20 flex items-center gap-2.5 border-b border-border bg-background/90 px-4 py-3 backdrop-blur">
         <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-primary/40 bg-primary/10 text-primary shadow-glow-primary">
           <ScanLine className="h-4 w-4" />
         </div>
-        <div>
+        <div className="flex-1">
           <div className="text-sm font-semibold leading-tight text-foreground">{APP_NAME}</div>
           <div className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
             Ronde véhicule
           </div>
         </div>
+        <button
+          type="button"
+          onClick={signOut}
+          aria-label="Se déconnecter"
+          className="flex h-9 w-9 items-center justify-center rounded-lg border border-border text-muted-foreground transition-colors hover:border-border-strong hover:text-foreground"
+        >
+          <LogOut className="h-4 w-4" />
+        </button>
       </header>
       <main className="flex-1 pb-24">{children}</main>
       <nav className="fixed inset-x-0 bottom-0 z-20 mx-auto max-w-md border-t border-border bg-background/95 backdrop-blur">
