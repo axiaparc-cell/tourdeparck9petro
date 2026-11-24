@@ -23,9 +23,9 @@ export const Route = createFileRoute("/_authenticated/inspection/$id")({
   },
   head: () => ({
     meta: [
-      { title: "Ronde en cours — Contrôle Tournée" },
+      { title: "Ronde en cours — CheckTruck" },
       { name: "description", content: "Contrôlez chaque point du véhicule et signalez les anomalies." },
-      { property: "og:title", content: "Ronde en cours — Contrôle Tournée" },
+      { property: "og:title", content: "Ronde en cours — CheckTruck" },
       { property: "og:description", content: "Contrôlez chaque point du véhicule et signalez les anomalies." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

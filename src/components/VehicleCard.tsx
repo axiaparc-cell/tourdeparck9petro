@@ -1,4 +1,4 @@
-import { Truck, Check } from "lucide-react";
+import { Truck } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { Vehicle } from "@/lib/queries";
 
@@ -32,17 +32,10 @@ export function VehicleCard({
       <div className="min-w-0 flex-1">
         <div className="truncate text-sm font-medium text-foreground">{vehicle.name}</div>
         <div className="font-mono text-[11px] text-muted-foreground">
-          {vehicle.plate_number} · {vehicle.vehicle_type}
+          {vehicle.plate_number}
         </div>
       </div>
-      <div
-        className={cn(
-          "flex h-5 w-5 items-center justify-center rounded-full border",
-          selected ? "border-primary bg-primary text-primary-foreground" : "border-border-strong",
-        )}
-      >
-        {selected && <Check className="h-3 w-3" strokeWidth={3} />}
-      </div>
+      <span className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">{vehicle.vehicle_type}</span>
     </button>
   );
 }

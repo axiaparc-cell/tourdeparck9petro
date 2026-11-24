@@ -23,9 +23,9 @@ export const Route = createFileRoute("/auth")({
   },
   head: () => ({
     meta: [
-      { title: "Connexion — Contrôle Tournée" },
+      { title: "Connexion — CheckTruck" },
       { name: "description", content: "Connectez-vous pour effectuer vos rondes de contrôle véhicule." },
-      { property: "og:title", content: "Connexion — Contrôle Tournée" },
+      { property: "og:title", content: "Connexion — CheckTruck" },
       { property: "og:description", content: "Connectez-vous pour effectuer vos rondes de contrôle véhicule." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -97,8 +97,8 @@ function AuthPage() {
           <ScanLine className="h-5 w-5" />
         </div>
         <div>
-          <h1 className="text-xl font-semibold text-foreground">Contrôle Tournée</h1>
-          <p className="eyebrow">Ronde véhicule</p>
+          <h1 className="text-xl font-semibold text-foreground">CheckTruck</h1>
+          <p className="eyebrow">Ronde de sécurité</p>
         </div>
       </div>
 

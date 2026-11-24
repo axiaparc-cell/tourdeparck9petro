@@ -1,10 +1,10 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { Home, FileText, Settings, ScanLine, LogOut } from "lucide-react";
+import { Home, FileText, Settings, Truck, LogOut } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import type { ReactNode } from "react";
 
-export const APP_NAME = "Contrôle Tournée";
+export const APP_NAME = "CheckTruck";
 
 export function AppShell({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
@@ -21,12 +21,12 @@ export function AppShell({ children }: { children: ReactNode }) {
     <div className="mx-auto flex min-h-screen max-w-md flex-col bg-background">
       <header className="sticky top-0 z-20 flex items-center gap-2.5 border-b border-border bg-background/90 px-4 py-3 backdrop-blur">
         <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-primary/40 bg-primary/10 text-primary shadow-glow-primary">
-          <ScanLine className="h-4 w-4" />
+          <Truck className="h-4 w-4" />
         </div>
         <div className="flex-1">
-          <div className="text-sm font-semibold leading-tight text-foreground">{APP_NAME}</div>
+          <div className="text-sm font-semibold leading-tight text-foreground">Check<span className="text-primary">Truck</span></div>
           <div className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
-            Ronde véhicule
+            Ronde de sécurité
           </div>
         </div>
         <button

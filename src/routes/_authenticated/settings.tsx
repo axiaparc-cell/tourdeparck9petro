@@ -15,9 +15,9 @@ export const Route = createFileRoute("/_authenticated/settings")({
     ]),
   head: () => ({
     meta: [
-      { title: "Paramètres — Contrôle Tournée" },
+      { title: "Paramètres — CheckTruck" },
       { name: "description", content: "Gérez la flotte de véhicules et votre nom de chauffeur." },
-      { property: "og:title", content: "Paramètres — Contrôle Tournée" },
+      { property: "og:title", content: "Paramètres — CheckTruck" },
       { property: "og:description", content: "Gérez la flotte de véhicules et votre nom de chauffeur." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

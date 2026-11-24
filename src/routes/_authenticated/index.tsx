@@ -15,9 +15,9 @@ import { DRIVER_KEY } from "@/lib/driver";
 export const Route = createFileRoute("/_authenticated/")({
   head: () => ({
     meta: [
-      { title: "Accueil — Contrôle Tournée" },
+      { title: "Accueil — CheckTruck" },
       { name: "description", content: "Choisissez votre véhicule et démarrez la ronde de contrôle avant le départ." },
-      { property: "og:title", content: "Accueil — Contrôle Tournée" },
+      { property: "og:title", content: "Accueil — CheckTruck" },
       { property: "og:description", content: "Choisissez votre véhicule et démarrez la ronde de contrôle avant le départ." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

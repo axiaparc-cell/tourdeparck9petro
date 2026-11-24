@@ -18,9 +18,9 @@ export const Route = createFileRoute("/_authenticated/reports/")({
   loader: ({ context }) => context.queryClient.ensureQueryData(reportsQuery()),
   head: () => ({
     meta: [
-      { title: "Rapports — Contrôle Tournée" },
+      { title: "Rapports — CheckTruck" },
       { name: "description", content: "Historique des rondes de contrôle et des anomalies relevées sur la flotte." },
-      { property: "og:title", content: "Rapports — Contrôle Tournée" },
+      { property: "og:title", content: "Rapports — CheckTruck" },
       { property: "og:description", content: "Historique des rondes de contrôle et des anomalies relevées sur la flotte." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

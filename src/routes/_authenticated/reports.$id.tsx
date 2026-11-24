@@ -18,9 +18,9 @@ export const Route = createFileRoute("/_authenticated/reports/$id")({
   },
   head: () => ({
     meta: [
-      { title: "Rapport de ronde — Contrôle Tournée" },
+      { title: "Rapport de ronde — CheckTruck" },
       { name: "description", content: "Détail d'une ronde de contrôle : points conformes, défauts et remarques." },
-      { property: "og:title", content: "Rapport de ronde — Contrôle Tournée" },
+      { property: "og:title", content: "Rapport de ronde — CheckTruck" },
       { property: "og:description", content: "Détail d'une ronde de contrôle : points conformes, défauts et remarques." },
       { property: "og:type", content: "article" },
       { name: "twitter:card", content: "summary_large_image" },

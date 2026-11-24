@@ -83,9 +83,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Contrôle Tournée — Rondes véhicules" },
+      { title: "CheckTruck — Rondes véhicules" },
       { name: "description", content: "Rondes de contrôle des véhicules de la flotte, point par point, avec rapports d'anomalies." },
-      { property: "og:title", content: "Contrôle Tournée — Rondes véhicules" },
+      { property: "og:title", content: "CheckTruck — Rondes véhicules" },
       { property: "og:description", content: "Rondes de contrôle des véhicules de la flotte, point par point, avec rapports d'anomalies." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

@@ -7,10 +7,10 @@ export const Route = createFileRoute("/reset-password")({
   ssr: false,
   head: () => ({
     meta: [
-      { title: "Nouveau mot de passe — Contrôle Tournée" },
-      { name: "description", content: "Choisissez un nouveau mot de passe pour votre compte Contrôle Tournée." },
-      { property: "og:title", content: "Nouveau mot de passe — Contrôle Tournée" },
-      { property: "og:description", content: "Choisissez un nouveau mot de passe pour votre compte Contrôle Tournée." },
+      { title: "Nouveau mot de passe — CheckTruck" },
+      { name: "description", content: "Choisissez un nouveau mot de passe pour votre compte CheckTruck." },
+      { property: "og:title", content: "Nouveau mot de passe — CheckTruck" },
+      { property: "og:description", content: "Choisissez un nouveau mot de passe pour votre compte CheckTruck." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
