@@ -1,7 +1,7 @@
 import { createFileRoute, Link, notFound, redirect, useNavigate } from "@tanstack/react-router";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useRef, useState, type ReactNode } from "react";
-import { Check, X, Flag, ArrowLeft } from "lucide-react";
+import { Check, X, Flag, ArrowLeft, Camera, ImagePlus, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { reportQuery } from "@/lib/queries";
@@ -14,6 +14,7 @@ import {
   type ItemStatus,
 } from "@/lib/inspection";
 import { cn } from "@/lib/utils";
+import { removePhotos, uploadPhoto, usePhotoUrls } from "@/lib/photos";
 
 export const Route = createFileRoute("/_authenticated/inspection/$id")({
   loader: async ({ context, params }) => {
@@ -61,9 +62,14 @@ function InspectionPage() {
     }, 500);
   };
 
-  const update = (itemId: string, patch: Partial<InspectionItem>) => {
+  const update = (
+    itemId: string,
+    patch: Partial<InspectionItem> | ((item: InspectionItem) => Partial<InspectionItem>),
+  ) => {
     setItems((prev) => {
-      const next = prev.map((i) => (i.id === itemId ? { ...i, ...patch } : i));
+      const next = prev.map((i) =>
+        i.id === itemId ? { ...i, ...(typeof patch === "function" ? patch(i) : patch) } : i,
+      );
       persist(next);
       return next;
     });
@@ -133,7 +139,7 @@ function InspectionPage() {
           <h2 className="eyebrow mb-2">{group.category}</h2>
           <div className="space-y-2">
             {group.items.map((item) => (
-              <ItemRow key={item.id} item={item} onChange={(patch) => update(item.id, patch)} />
+              <ItemRow key={item.id} reportId={id} item={item} onChange={(patch) => update(item.id, patch)} />
             ))}
           </div>
         </section>
@@ -164,8 +170,41 @@ function InspectionPage() {
   );
 }
 
-function ItemRow({ item, onChange }: { item: InspectionItem; onChange: (patch: Partial<InspectionItem>) => void }) {
+function ItemRow({
+  reportId,
+  item,
+  onChange,
+}: {
+  reportId: string;
+  item: InspectionItem;
+  onChange: (patch: Partial<InspectionItem> | ((item: InspectionItem) => Partial<InspectionItem>)) => void;
+}) {
   const set = (status: ItemStatus) => onChange({ status: item.status === status ? "skipped" : status });
+  const photos = item.photos ?? [];
+  const { data: urls } = usePhotoUrls(photos);
+  const [uploading, setUploading] = useState(0);
+
+  const addFiles = async (files: FileList | null) => {
+    if (!files?.length) return;
+    const list = Array.from(files);
+    setUploading((n) => n + list.length);
+    for (const file of list) {
+      try {
+        const path = await uploadPhoto(reportId, item.id, file);
+        onChange((cur) => ({ photos: [...(cur.photos ?? []), path] }));
+      } catch {
+        toast.error("Photo non envoyée. Vérifiez votre connexion.");
+      } finally {
+        setUploading((n) => n - 1);
+      }
+    }
+  };
+
+  const removePhoto = async (path: string) => {
+    onChange((cur) => ({ photos: (cur.photos ?? []).filter((p) => p !== path) }));
+    removePhotos([path]).catch(() => undefined);
+  };
+
   return (
     <div
       className={cn(
@@ -186,15 +225,76 @@ function ItemRow({ item, onChange }: { item: InspectionItem; onChange: (patch: P
         </div>
       </div>
       {item.status === "issue" && (
-        <input
-          value={item.note}
-          onChange={(e) => onChange({ note: e.target.value })}
-          placeholder="Décrivez le défaut"
-          aria-label={`Défaut : ${item.label}`}
-          className="field mt-2 py-2 text-sm"
-        />
+        <div className="mt-2 space-y-2">
+          <input
+            value={item.note}
+            onChange={(e) => onChange({ note: e.target.value })}
+            placeholder="Décrivez le défaut"
+            aria-label={`Défaut : ${item.label}`}
+            className="field py-2 text-sm"
+          />
+          {(photos.length > 0 || uploading > 0) && (
+            <div className="grid grid-cols-4 gap-2">
+              {photos.map((p) => (
+                <div key={p} className="relative aspect-square overflow-hidden rounded-lg border border-border bg-secondary">
+                  {urls?.[p] && <img src={urls[p]} alt={`Photo du défaut : ${item.label}`} className="h-full w-full object-cover" />}
+                  <button
+                    type="button"
+                    onClick={() => removePhoto(p)}
+                    aria-label="Retirer la photo"
+                    className="absolute right-1 top-1 flex h-6 w-6 items-center justify-center rounded-full bg-background/80 text-foreground"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              ))}
+              {Array.from({ length: uploading }).map((_, i) => (
+                <div key={`u${i}`} className="flex aspect-square items-center justify-center rounded-lg border border-dashed border-border-strong text-muted-foreground">
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                </div>
+              ))}
+            </div>
+          )}
+          <div className="grid grid-cols-2 gap-2">
+            <PhotoPicker capture label="Prendre une photo" icon={<Camera className="h-4 w-4" />} onFiles={addFiles} itemLabel={item.label} />
+            <PhotoPicker label="Galerie" icon={<ImagePlus className="h-4 w-4" />} onFiles={addFiles} itemLabel={item.label} />
+          </div>
+        </div>
       )}
     </div>
+  );
+}
+
+function PhotoPicker({
+  capture,
+  label,
+  icon,
+  onFiles,
+  itemLabel,
+}: {
+  capture?: boolean;
+  label: string;
+  icon: ReactNode;
+  onFiles: (files: FileList | null) => void;
+  itemLabel: string;
+}) {
+  return (
+    <label className="flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-border py-2 text-xs font-medium text-muted-foreground transition-colors hover:border-border-strong hover:text-foreground">
+      {icon}
+      {label}
+      <input
+        type="file"
+        accept="image/*"
+        multiple={!capture}
+        {...(capture ? { capture: "environment" as const } : {})}
+        aria-label={`${label} : ${itemLabel}`}
+        className="sr-only"
+        onChange={(e) => {
+          onFiles(e.target.files);
+          e.target.value = "";
+        }}
+      />
+    </label>
   );
 }
 

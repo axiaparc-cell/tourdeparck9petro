@@ -7,3 +7,6 @@
 - [x] Connexion / inscription / mot de passe oublié
 - [ ] Ajuster écrans et points de contrôle à l'original (attend l'export ZIP Base44)
 - [ ] Importer les véhicules et rondes existants (attend les exports CSV Base44)
+- [x] Photos (appareil photo/galerie) sur les anomalies pendant la ronde
+- [x] Rapports terminés : télécharger / envoyer en PDF complet (tous les points + photos) ; suppression réservée au gestionnaire
+- [x] Paramètres : ajouter poids lourds (tracteur, porteur) et remorques (remorque, semi-remorque)

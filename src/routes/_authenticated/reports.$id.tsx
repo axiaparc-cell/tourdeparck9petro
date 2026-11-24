@@ -1,12 +1,15 @@
 import { createFileRoute, Link, notFound, useNavigate } from "@tanstack/react-router";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { ArrowLeft, Check, X, Minus, Trash2 } from "lucide-react";
+import { useState } from "react";
+import { ArrowLeft, Check, X, Minus, Trash2, Download, Send, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { meQuery, reportQuery } from "@/lib/queries";
 import { countByStatus, formatShortDate, groupByCategory, parseItems } from "@/lib/inspection";
 import { StatusLabel } from "@/components/StatusDot";
 import { cn } from "@/lib/utils";
+import { removePhotos, usePhotoUrls } from "@/lib/photos";
+import { buildReportPdf, downloadBlob, reportFileName, shareBlob } from "@/lib/report-pdf";
 
 export const Route = createFileRoute("/_authenticated/reports/$id")({
   loader: async ({ context, params }) => {
@@ -42,14 +45,43 @@ function ReportPage() {
   const queryClient = useQueryClient();
   const { data: report } = useSuspenseQuery(reportQuery(id));
   const { data: me } = useSuspenseQuery(meQuery());
+  const [busy, setBusy] = useState<"download" | "share" | null>(null);
+  const allPhotos = report ? parseItems(report.items).flatMap((i) => i.photos ?? []) : [];
+  const { data: urls } = usePhotoUrls(allPhotos);
   if (!report) return null;
 
   const items = parseItems(report.items);
+  const done = report.status === "completed";
+
+  const exportPdf = async (mode: "download" | "share") => {
+    setBusy(mode);
+    try {
+      const blob = await buildReportPdf(report);
+      const name = reportFileName(report);
+      if (mode === "share") {
+        const shared = await shareBlob(blob, name, `Rapport de ronde ${report.vehicle_name}`).catch((e: unknown) => {
+          if (e instanceof DOMException && e.name === "AbortError") return true;
+          throw e;
+        });
+        if (!shared) {
+          downloadBlob(blob, name);
+          toast.info("Envoi direct non disponible ici : le PDF a été téléchargé, joignez-le à votre message.");
+        }
+      } else {
+        downloadBlob(blob, name);
+      }
+    } catch {
+      toast.error("Impossible de générer le PDF. Réessayez.");
+    } finally {
+      setBusy(null);
+    }
+  };
   const counts = countByStatus(items);
   const issues = items.filter((i) => i.status === "issue");
 
   const remove = async () => {
     if (!confirm("Supprimer définitivement ce rapport ?")) return;
+    await removePhotos(allPhotos).catch(() => undefined);
     const { error } = await supabase.from("inspection_reports").delete().eq("id", id);
     if (error) {
       toast.error("Suppression impossible.");
@@ -80,6 +112,29 @@ function ReportPage() {
         <Info label="Résultat" value={`${counts.ok} OK · ${counts.issue} défaut${counts.issue > 1 ? "s" : ""}`} />
       </div>
 
+      {done && (
+        <div className="grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            onClick={() => exportPdf("download")}
+            disabled={busy !== null}
+            className="flex items-center justify-center gap-2 rounded-xl border border-border py-3 text-sm font-medium text-foreground hover:border-border-strong disabled:opacity-50"
+          >
+            {busy === "download" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
+            Télécharger
+          </button>
+          <button
+            type="button"
+            onClick={() => exportPdf("share")}
+            disabled={busy !== null}
+            className="flex items-center justify-center gap-2 rounded-xl bg-primary py-3 text-sm font-semibold text-primary-foreground enabled:hover:bg-primary-hover disabled:opacity-50"
+          >
+            {busy === "share" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+            Envoyer
+          </button>
+        </div>
+      )}
+
       {issues.length > 0 && (
         <section className="rounded-xl border border-destructive/40 bg-destructive/10 p-3">
           <h2 className="eyebrow mb-2 text-destructive">Anomalies relevées</h2>
@@ -88,6 +143,19 @@ function ReportPage() {
               <li key={i.id} className="text-sm text-foreground">
                 <span className="font-medium">{i.label}</span>
                 {i.note && <span className="text-muted-foreground"> — {i.note}</span>}
+                {(i.photos?.length ?? 0) > 0 && (
+                  <div className="mt-2 grid grid-cols-3 gap-2">
+                    {i.photos?.map((p) =>
+                      urls?.[p] ? (
+                        <a key={p} href={urls[p]} target="_blank" rel="noreferrer" className="block aspect-square overflow-hidden rounded-lg border border-border">
+                          <img src={urls[p]} alt={`Photo du défaut : ${i.label}`} className="h-full w-full object-cover" />
+                        </a>
+                      ) : (
+                        <div key={p} className="aspect-square rounded-lg bg-secondary" />
+                      ),
+                    )}
+                  </div>
+                )}
               </li>
             ))}
           </ul>

@@ -4,7 +4,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Play, ClipboardList, AlertTriangle, CheckCircle2, User, ChevronRight } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { CONTROL_POINTS } from "@/lib/control-points";
+import { CONTROL_POINTS, controlPointsFor } from "@/lib/control-points";
 import { buildItems, countStartedToday, formatShortDate } from "@/lib/inspection";
 import { meQuery, reportsQuery, vehiclesQuery, type Vehicle } from "@/lib/queries";
 import { VehicleCard } from "@/components/VehicleCard";
@@ -61,7 +61,7 @@ function Home() {
           status: "in_progress",
           overall_status: "pending",
           started_date: new Date().toISOString(),
-          items: buildItems(CONTROL_POINTS),
+          items: buildItems(controlPointsFor(selected.vehicle_type)),
           created_by: me.userId,
         })
         .select("id")
@@ -95,7 +95,7 @@ function Home() {
       </div>
 
       <div className="grid grid-cols-3 gap-2">
-        <StatTile label="Contrôles" value={CONTROL_POINTS.length} icon={<ClipboardList className="h-4 w-4" />} />
+        <StatTile label="Contrôles" value={(selected ? controlPointsFor(selected.vehicle_type) : CONTROL_POINTS).length} icon={<ClipboardList className="h-4 w-4" />} />
         <StatTile label="Aujourd'hui" value={todayCount} icon={<CheckCircle2 className="h-4 w-4" />} />
         <StatTile label="Anomalies" value={issuesCount} icon={<AlertTriangle className="h-4 w-4" />} danger />
       </div>

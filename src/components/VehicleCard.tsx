@@ -1,4 +1,5 @@
-import { Truck } from "lucide-react";
+import { Truck, Container } from "lucide-react";
+import { isTrailer } from "@/lib/vehicle-types";
 import { cn } from "@/lib/utils";
 import type { Vehicle } from "@/lib/queries";
 
@@ -27,7 +28,7 @@ export function VehicleCard({
           selected ? "border-primary/50 bg-primary/10 text-primary" : "border-border bg-secondary text-muted-foreground",
         )}
       >
-        <Truck className="h-5 w-5" />
+        {isTrailer(vehicle.vehicle_type) ? <Container className="h-5 w-5" /> : <Truck className="h-5 w-5" />}
       </div>
       <div className="min-w-0 flex-1">
         <div className="truncate text-sm font-medium text-foreground">{vehicle.name}</div>

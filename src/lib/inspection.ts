@@ -9,6 +9,8 @@ export type InspectionItem = {
   category: string;
   status: ItemStatus;
   note: string;
+  /** Storage paths of photos attached to this point. */
+  photos?: string[];
 };
 
 export function buildItems(points: ControlPoint[]): InspectionItem[] {
@@ -18,6 +20,7 @@ export function buildItems(points: ControlPoint[]): InspectionItem[] {
     category: cp.category,
     status: "skipped",
     note: "",
+    photos: [],
   }));
 }
 
@@ -65,3 +68,9 @@ export function formatShortDate(iso: string) {
     minute: "2-digit",
   });
 }
+
+export const STATUS_LABEL: Record<ItemStatus, string> = {
+  ok: "Conforme",
+  issue: "Défaut",
+  skipped: "Non contrôlé",
+};

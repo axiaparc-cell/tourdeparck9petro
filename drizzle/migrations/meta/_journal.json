@@ -15,6 +15,13 @@
       "when": 1795510740753,
       "tag": "0001_restrict_fleet_access",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795512468103,
+      "tag": "0002_inspection_photos_access",
+      "breakpoints": true
     }
   ]
 }

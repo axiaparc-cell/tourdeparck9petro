@@ -1,7 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useEffect, useState, type FormEvent } from "react";
-import { Plus, Trash2, Truck, ShieldCheck } from "lucide-react";
+import { Plus, Trash2, Truck, Container, ShieldCheck } from "lucide-react";
+import { VEHICLE_GROUPS, isTrailer, vehicleGroup } from "@/lib/vehicle-types";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { meQuery, vehiclesQuery } from "@/lib/queries";
@@ -33,7 +34,7 @@ function SettingsPage() {
   const [driver, setDriver] = useState("");
   const [name, setName] = useState("");
   const [plate, setPlate] = useState("");
-  const [type, setType] = useState("Utilitaire");
+  const [type, setType] = useState("Tracteur");
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -51,7 +52,7 @@ function SettingsPage() {
     setBusy(true);
     const { error } = await supabase
       .from("vehicles")
-      .insert({ name: name.trim(), plate_number: plate.trim().toUpperCase(), vehicle_type: type.trim() || "Utilitaire" });
+      .insert({ name: name.trim(), plate_number: plate.trim().toUpperCase(), vehicle_type: type });
     setBusy(false);
     if (error) {
       toast.error("Ajout impossible.");
@@ -60,7 +61,7 @@ function SettingsPage() {
     setName("");
     setPlate("");
     await queryClient.invalidateQueries({ queryKey: ["vehicles"] });
-    toast.success("Véhicule ajouté.");
+    toast.success(isTrailer(type) ? "Remorque ajoutée." : "Poids lourd ajouté.");
   };
 
   const removeVehicle = async (id: string, label: string) => {
@@ -98,37 +99,61 @@ function SettingsPage() {
 
       <section>
         <div className="eyebrow mb-2">Flotte ({vehicles.length})</div>
-        <div className="space-y-2">
-          {vehicles.map((v) => (
-            <div key={v.id} className="panel flex items-center gap-3 p-3">
-              <Truck className="h-4 w-4 text-muted-foreground" />
-              <div className="min-w-0 flex-1">
-                <div className="truncate text-sm text-foreground">{v.name}</div>
-                <div className="font-mono text-[11px] text-muted-foreground">
-                  {v.plate_number} · {v.vehicle_type}
+        <div className="space-y-4">
+          {[...VEHICLE_GROUPS.map((g) => g.label), "Autres"].map((label) => {
+            const list = vehicles.filter((v) => vehicleGroup(v.vehicle_type) === label);
+            if (list.length === 0 && label === "Autres") return null;
+            return (
+              <div key={label}>
+                <div className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                  {label === "Remorques" ? <Container className="h-3.5 w-3.5" /> : <Truck className="h-3.5 w-3.5" />}
+                  {label} ({list.length})
                 </div>
+                {list.length === 0 ? (
+                  <div className="panel p-3 text-xs text-subtle-foreground">Aucun pour l'instant.</div>
+                ) : (
+                  <div className="space-y-2">
+                    {list.map((v) => (
+                      <div key={v.id} className="panel flex items-center gap-3 p-3">
+                        <div className="min-w-0 flex-1">
+                          <div className="truncate text-sm text-foreground">{v.name}</div>
+                          <div className="font-mono text-[11px] text-muted-foreground">{v.plate_number}</div>
+                        </div>
+                        <span className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">{v.vehicle_type}</span>
+                        {me.isAdmin && (
+                          <button
+                            type="button"
+                            onClick={() => removeVehicle(v.id, v.name)}
+                            aria-label={`Retirer ${v.name}`}
+                            className="flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
-              {me.isAdmin && (
-                <button
-                  type="button"
-                  onClick={() => removeVehicle(v.id, v.name)}
-                  aria-label={`Retirer ${v.name}`}
-                  className="flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-                >
-                  <Trash2 className="h-4 w-4" />
-                </button>
-              )}
-            </div>
-          ))}
+            );
+          })}
         </div>
 
         {me.isAdmin ? (
           <form onSubmit={addVehicle} className="panel mt-3 space-y-2 p-3">
-            <div className="eyebrow">Ajouter un véhicule</div>
-            <input aria-label="Nom du véhicule" value={name} onChange={(e) => setName(e.target.value)} placeholder="Nom (ex. Renault Master)" className="field" required />
+            <div className="eyebrow">Ajouter un poids lourd ou une remorque</div>
+            <select aria-label="Type de véhicule" value={type} onChange={(e) => setType(e.target.value)} className="field">
+              {VEHICLE_GROUPS.map((g) => (
+                <optgroup key={g.label} label={g.label}>
+                  {g.types.map((t) => (
+                    <option key={t} value={t}>{t}</option>
+                  ))}
+                </optgroup>
+              ))}
+            </select>
             <div className="grid grid-cols-2 gap-2">
+              <input aria-label="Nom ou n° de parc" value={name} onChange={(e) => setName(e.target.value)} placeholder="Nom / n° de parc" className="field" required />
               <input aria-label="Immatriculation" value={plate} onChange={(e) => setPlate(e.target.value)} placeholder="AB-123-CD" className="field font-mono" required />
-              <input aria-label="Type" value={type} onChange={(e) => setType(e.target.value)} placeholder="Type" className="field" />
             </div>
             <button
               type="submit"
