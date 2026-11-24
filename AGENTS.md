@@ -28,3 +28,15 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+- All app pages live under the `_authenticated` layout (client-only, redirects to `/auth`); only `/auth` and `/reset-password` are public — fleet data is private to signed-in team members.
+- Access is enforced by database row rules using roles in `user_roles` (`admin` = fleet manager, `driver`), never by hiding UI alone; new sign-ups get `driver`, the first account ever also gets `admin`.
+- Inspection rounds belong to their creator (`created_by`); drivers see their own, admins see all — keep this when adding report features.
+- Checklist points live in `src/lib/control-points.ts`; round outcome rules live in `src/lib/inspection.ts` with tests next to it.
+
+## Project rules
+- All app pages live under the `_authenticated` layout (client-only, redirects to `/auth`); only `/auth` and `/reset-password` are public — fleet data is private to signed-in team members.
+- Access is enforced by database row rules using roles in `user_roles` (`admin` = fleet manager, `driver`), never by hiding UI alone; new sign-ups get `driver`, the first account ever also gets `admin`.
+- Inspection rounds belong to their creator (`created_by`); drivers see their own, admins see all — keep this when adding report features.
+- Checklist points live in `src/lib/control-points.ts`; round outcome rules live in `src/lib/inspection.ts` with tests next to it.
