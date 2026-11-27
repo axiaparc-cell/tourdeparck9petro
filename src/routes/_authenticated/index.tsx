@@ -7,7 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { CONTROL_POINTS, controlPointsFor } from "@/lib/control-points";
 import { buildItems, countStartedToday, formatShortDate } from "@/lib/inspection";
 import { meQuery, reportsQuery, vehiclesQuery, type Vehicle } from "@/lib/queries";
-import { VehicleCard } from "@/components/VehicleCard";
+import { VehicleSelect } from "@/components/VehicleSelect";
 import { StatusDot } from "@/components/StatusDot";
 import { cn } from "@/lib/utils";
 import { DRIVER_KEY } from "@/lib/driver";
@@ -114,11 +114,7 @@ function Home() {
             )}
           </div>
         ) : (
-          <div className="space-y-2">
-            {vehicles.map((v) => (
-              <VehicleCard key={v.id} vehicle={v} selected={selected?.id === v.id} onSelect={setSelected} />
-            ))}
-          </div>
+          <VehicleSelect vehicles={vehicles} value={selected} onChange={setSelected} />
         )}
       </div>
 
