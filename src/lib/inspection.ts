@@ -74,3 +74,16 @@ export const STATUS_LABEL: Record<ItemStatus, string> = {
   issue: "Défaut",
   skipped: "Non contrôlé",
 };
+
+/** Totals for a multi-report summary; only finished rounds count as ok/issues. */
+export function summarizeReports(reports: { overall_status: string; items: unknown }[]) {
+  let ok = 0;
+  let issues = 0;
+  let defects = 0;
+  for (const r of reports) {
+    if (r.overall_status === "ok") ok++;
+    if (r.overall_status === "issues") issues++;
+    defects += countByStatus(parseItems(r.items)).issue;
+  }
+  return { total: reports.length, ok, issues, defects };
+}

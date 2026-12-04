@@ -1,5 +1,5 @@
 import type { Report } from "./queries";
-import { countByStatus, formatShortDate, groupByCategory, parseItems, STATUS_LABEL } from "./inspection";
+import { countByStatus, formatShortDate, groupByCategory, parseItems, STATUS_LABEL, summarizeReports } from "./inspection";
 import { signPhotoUrls } from "./photos";
 
 // PDF palette (print-friendly, independent of the screen theme).
@@ -202,4 +202,125 @@ export async function shareBlob(blob: Blob, name: string, title: string) {
     return true;
   }
   return false;
+}
+
+/** One document summarising several rounds: totals, one line per round, every defect. */
+export async function buildSummaryPdf(reports: Report[]): Promise<Blob> {
+  const { jsPDF } = await import("jspdf");
+  const doc = new jsPDF({ unit: "mm", format: "a4" });
+  const W = 210;
+  const M = 15;
+  const sorted = [...reports].sort((a, b) => a.started_date.localeCompare(b.started_date));
+  const sum = summarizeReports(sorted);
+  let y = 0;
+  const ensure = (h: number) => {
+    if (y + h > 297 - M) {
+      doc.addPage();
+      y = M;
+    }
+  };
+
+  doc.setFillColor(...INK);
+  doc.rect(0, 0, W, 28, "F");
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(16);
+  doc.setTextColor(255, 255, 255);
+  doc.text("Check", M, 13);
+  doc.setTextColor(...ACCENT);
+  doc.text("Truck", M + doc.getTextWidth("Check"), 13);
+  doc.setTextColor(200, 210, 225);
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(9);
+  doc.text("RÉSUMÉ DES RONDES DE SÉCURITÉ", M, 20);
+  if (sorted.length) {
+    doc.text(
+      `${formatShortDate(sorted[0]!.started_date)} → ${formatShortDate(sorted[sorted.length - 1]!.started_date)}`,
+      W - M,
+      20,
+      { align: "right" },
+    );
+  }
+  y = 40;
+
+  const stats: [string, string, [number, number, number]][] = [
+    ["RONDES", String(sum.total), INK],
+    ["CONFORMES", String(sum.ok), TONE.ok],
+    ["AVEC ANOMALIES", String(sum.issues), TONE.issue],
+    ["DÉFAUTS", String(sum.defects), TONE.issue],
+  ];
+  const cw = (W - 2 * M) / 4;
+  stats.forEach(([label, value, color], i) => {
+    const x = M + i * cw;
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(18);
+    doc.setTextColor(...color);
+    doc.text(value, x, y);
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(7);
+    doc.setTextColor(...MUTED);
+    doc.text(label, x, y + 5);
+  });
+  y += 14;
+
+  const cols = [M, M + 28, M + 82, M + 110, M + 150];
+  const head = ["DATE", "VÉHICULE", "PLAQUE", "CHAUFFEUR", "RÉSULTAT"];
+  doc.setFontSize(7);
+  doc.setTextColor(...MUTED);
+  head.forEach((h, i) => doc.text(h, cols[i]!, y));
+  y += 2;
+  doc.setDrawColor(...LINE);
+  doc.line(M, y, W - M, y);
+  y += 5;
+  doc.setFontSize(9);
+  for (const r of sorted) {
+    ensure(7);
+    const n = countByStatus(parseItems(r.items)).issue;
+    doc.setTextColor(...INK);
+    doc.text(formatShortDate(r.started_date), cols[0]!, y);
+    doc.text(doc.splitTextToSize(r.vehicle_name, 52)[0] ?? "", cols[1]!, y);
+    doc.text(r.vehicle_plate, cols[2]!, y);
+    doc.text(doc.splitTextToSize(r.driver_name, 38)[0] ?? "", cols[3]!, y);
+    const res = r.overall_status === "issues" ? `${n} défaut${n > 1 ? "s" : ""}` : r.overall_status === "ok" ? "Conforme" : "En cours";
+    doc.setTextColor(...(r.overall_status === "issues" ? TONE.issue : r.overall_status === "ok" ? TONE.ok : TONE.skipped));
+    doc.text(res, cols[4]!, y);
+    y += 3;
+    doc.line(M, y, W - M, y);
+    y += 4;
+  }
+
+  const withDefects = sorted.filter((r) => parseItems(r.items).some((i) => i.status === "issue") || r.notes);
+  if (withDefects.length) {
+    y += 4;
+    ensure(10);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(11);
+    doc.setTextColor(...INK);
+    doc.text("Anomalies et remarques", M, y);
+    y += 7;
+    for (const r of withDefects) {
+      ensure(10);
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(9);
+      doc.setTextColor(...INK);
+      doc.text(`${r.vehicle_name} · ${r.vehicle_plate} · ${formatShortDate(r.started_date)}`, M, y);
+      y += 5;
+      doc.setFont("helvetica", "normal");
+      for (const i of parseItems(r.items).filter((x) => x.status === "issue")) {
+        const lines = doc.splitTextToSize(`• ${i.category} — ${i.label}${i.note ? ` : ${i.note}` : ""}`, W - 2 * M - 4);
+        ensure(lines.length * 4.5);
+        doc.setTextColor(...TONE.issue);
+        doc.text(lines, M + 2, y);
+        y += lines.length * 4.5;
+      }
+      if (r.notes) {
+        const lines = doc.splitTextToSize(`Remarque : ${r.notes}`, W - 2 * M - 4);
+        ensure(lines.length * 4.5);
+        doc.setTextColor(...MUTED);
+        doc.text(lines, M + 2, y);
+        y += lines.length * 4.5;
+      }
+      y += 3;
+    }
+  }
+  return doc.output("blob");
 }

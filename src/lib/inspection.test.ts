@@ -34,3 +34,18 @@ describe("inspection rules", () => {
     expect(countStartedToday(reports, now)).toBe(1);
   });
 });
+
+import { summarizeReports as summarize } from "./inspection";
+describe("summarizeReports", () => {
+  it("counts rounds by result and total defects", () => {
+    const issue = { id: "a", label: "", category: "", status: "issue" as const, note: "" };
+    const ok = { ...issue, id: "b", status: "ok" as const };
+    expect(
+      summarize([
+        { overall_status: "issues", items: [issue, issue, ok] },
+        { overall_status: "ok", items: [ok] },
+        { overall_status: "pending", items: [] },
+      ]),
+    ).toEqual({ total: 3, ok: 1, issues: 1, defects: 2 });
+  });
+});
