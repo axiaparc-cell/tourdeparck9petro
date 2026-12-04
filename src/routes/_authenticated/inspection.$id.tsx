@@ -1,4 +1,4 @@
-import { createFileRoute, Link, notFound, redirect, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, notFound, useNavigate } from "@tanstack/react-router";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useRef, useState, type ReactNode } from "react";
 import { Check, X, Flag, ArrowLeft, Camera, ImagePlus, Loader2 } from "lucide-react";
@@ -20,7 +20,6 @@ export const Route = createFileRoute("/_authenticated/inspection/$id")({
   loader: async ({ context, params }) => {
     const report = await context.queryClient.ensureQueryData(reportQuery(params.id));
     if (!report) throw notFound();
-    if (report.status === "completed") throw redirect({ to: "/reports/$id", params: { id: params.id } });
   },
   head: () => ({
     meta: [
@@ -50,6 +49,7 @@ function InspectionPage() {
   const [items, setItems] = useState<InspectionItem[]>(() => parseItems(report?.items));
   const [notes, setNotes] = useState(report?.notes ?? "");
   const [finishing, setFinishing] = useState(false);
+  const editing = report?.status === "completed";
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   if (!report) return null;
@@ -89,7 +89,7 @@ function InspectionPage() {
         notes: notes.trim(),
         status: "completed",
         overall_status: computeOverallStatus(items),
-        completed_date: new Date().toISOString(),
+        completed_date: editing && report.completed_date ? report.completed_date : new Date().toISOString(),
       })
       .eq("id", id);
     setFinishing(false);
@@ -99,14 +99,14 @@ function InspectionPage() {
     }
     await queryClient.invalidateQueries({ queryKey: ["reports"] });
     await queryClient.invalidateQueries({ queryKey: ["report", id] });
-    toast.success("Ronde terminée.");
+    toast.success(editing ? "Rapport modifié." : "Ronde terminée.");
     navigate({ to: "/reports/$id", params: { id }, replace: true });
   };
 
   return (
     <div className="space-y-5 px-4 py-4">
       <div className="flex items-center gap-3">
-        <Link to="/" aria-label="Retour" className="flex h-9 w-9 items-center justify-center rounded-lg border border-border text-muted-foreground hover:text-foreground">
+        <Link to={editing ? "/reports/$id" : "/"} params={{ id }} aria-label="Retour" className="flex h-9 w-9 items-center justify-center rounded-lg border border-border text-muted-foreground hover:text-foreground">
           <ArrowLeft className="h-4 w-4" />
         </Link>
         <div className="min-w-0 flex-1">
@@ -164,7 +164,7 @@ function InspectionPage() {
         className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary py-4 font-semibold text-primary-foreground transition-all enabled:hover:bg-primary-hover enabled:hover:shadow-glow-primary disabled:opacity-40"
       >
         <Flag className="h-5 w-5" />
-        {finishing ? "Enregistrement…" : "Terminer la ronde"}
+        {finishing ? "Enregistrement…" : editing ? "Enregistrer les modifications" : "Terminer la ronde"}
       </button>
     </div>
   );

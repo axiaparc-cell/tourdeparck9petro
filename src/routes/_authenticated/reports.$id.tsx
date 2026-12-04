@@ -1,7 +1,7 @@
 import { createFileRoute, Link, notFound, useNavigate } from "@tanstack/react-router";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { ArrowLeft, Check, X, Minus, Trash2, Download, Send, Loader2 } from "lucide-react";
+import { ArrowLeft, Check, X, Minus, Trash2, Download, Send, Loader2, Pencil } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { meQuery, reportQuery } from "@/lib/queries";
@@ -133,6 +133,16 @@ function ReportPage() {
             Envoyer
           </button>
         </div>
+      )}
+
+      {done && (
+        <Link
+          to="/inspection/$id"
+          params={{ id }}
+          className="flex w-full items-center justify-center gap-2 rounded-xl border border-border py-3 text-sm font-medium text-foreground hover:border-border-strong"
+        >
+          <Pencil className="h-4 w-4" /> Modifier le rapport
+        </Link>
       )}
 
       {issues.length > 0 && (
