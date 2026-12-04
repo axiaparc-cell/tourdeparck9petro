@@ -43,6 +43,11 @@ export function countStartedToday(reports: { started_date: string }[], now = new
     .length;
 }
 
+/** Marks every not-yet-checked point as compliant; recorded defects and notes are untouched. */
+export function markRemainingOk(items: InspectionItem[]): InspectionItem[] {
+  return items.map((i) => (i.status === "skipped" ? { ...i, status: "ok" as const } : i));
+}
+
 export function groupByCategory(items: InspectionItem[]) {
   const groups: { category: string; items: InspectionItem[] }[] = [];
   for (const item of items) {

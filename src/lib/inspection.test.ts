@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildItems, computeOverallStatus, countStartedToday, type InspectionItem } from "./inspection";
+import { buildItems, computeOverallStatus, countStartedToday, markRemainingOk, type InspectionItem } from "./inspection";
 import { CONTROL_POINTS } from "./control-points";
 
 const item = (status: InspectionItem["status"]): InspectionItem => ({
@@ -47,5 +47,18 @@ describe("summarizeReports", () => {
         { overall_status: "pending", items: [] },
       ]),
     ).toEqual({ total: 3, ok: 1, issues: 1, defects: 2 });
+  });
+});
+
+describe("markRemainingOk", () => {
+  it("only turns unchecked points into compliant ones", () => {
+    const items = [item("ok"), item("issue"), item("skipped"), item("skipped")];
+    expect(markRemainingOk(items).map((i) => i.status)).toEqual(["ok", "issue", "ok", "ok"]);
+    expect(items.map((i) => i.status)).toEqual(["ok", "issue", "skipped", "skipped"]);
+  });
+
+  it("leaves an already finished round untouched", () => {
+    const items = [item("ok"), item("issue")];
+    expect(markRemainingOk(items).map((i) => i.status)).toEqual(["ok", "issue"]);
   });
 });

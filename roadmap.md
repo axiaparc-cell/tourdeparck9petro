@@ -10,3 +10,5 @@
 - [x] Photos (appareil photo/galerie) sur les anomalies pendant la ronde
 - [x] Rapports terminés : télécharger / envoyer en PDF complet (tous les points + photos) ; suppression réservée au gestionnaire
 - [x] Paramètres : ajouter poids lourds (tracteur, porteur) et remorques (remorque, semi-remorque)
+- [x] Résumé PDF de plusieurs rapports sélectionnés
+- [x] Pendant la ronde : bouton « Tout le reste conforme »

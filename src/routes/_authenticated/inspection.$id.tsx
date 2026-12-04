@@ -1,7 +1,7 @@
 import { createFileRoute, Link, notFound, useNavigate } from "@tanstack/react-router";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Check, X, Flag, ArrowLeft, Camera, ImagePlus, Loader2 } from "lucide-react";
+import { Check, CheckCheck, X, Flag, ArrowLeft, Camera, ImagePlus, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { reportQuery } from "@/lib/queries";
@@ -9,6 +9,7 @@ import {
   computeOverallStatus,
   countByStatus,
   groupByCategory,
+  markRemainingOk,
   parseItems,
   type InspectionItem,
   type ItemStatus,
@@ -90,6 +91,18 @@ function InspectionPage() {
   const done = counts.ok + counts.issue;
   const progress = items.length ? Math.round((done / items.length) * 100) : 0;
 
+  const markRestOk = () => {
+    const remaining = counts.skipped;
+    if (!remaining) return;
+    setItems((prev) => {
+      const next = markRemainingOk(prev);
+      persist(next);
+      return next;
+    });
+    const plural = remaining > 1 ? "s" : "";
+    toast.success(`${remaining} point${plural} marqué${plural} conforme${plural}.`);
+  };
+
   const finish = async () => {
     if (saveTimer.current) clearTimeout(saveTimer.current);
     setFinishing(true);
@@ -147,6 +160,16 @@ function InspectionPage() {
           <span className="text-destructive">{counts.issue} défaut{counts.issue > 1 ? "s" : ""}</span>
           <span className="text-muted-foreground">{counts.skipped} restant{counts.skipped > 1 ? "s" : ""}</span>
         </div>
+        {counts.skipped > 0 && (
+          <button
+            type="button"
+            onClick={markRestOk}
+            className="mt-2.5 flex w-full items-center justify-center gap-2 rounded-lg border border-border py-2 text-xs font-medium text-muted-foreground transition-colors hover:border-success/50 hover:text-success"
+          >
+            <CheckCheck className="h-4 w-4" />
+            Tout le reste conforme ({counts.skipped})
+          </button>
+        )}
       </div>
 
       {groupByCategory(items).map((group) => (
