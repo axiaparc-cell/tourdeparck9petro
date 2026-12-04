@@ -1,6 +1,6 @@
 import { createFileRoute, Link, notFound, useNavigate } from "@tanstack/react-router";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Check, X, Flag, ArrowLeft, Camera, ImagePlus, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -50,11 +50,22 @@ function InspectionPage() {
   const [notes, setNotes] = useState(report?.notes ?? "");
   const [finishing, setFinishing] = useState(false);
   const editing = report?.status === "completed";
+  // While editing a finished report, nothing is written until "Enregistrer".
+  const added = useRef<string[]>([]);
+  const removed = useRef<string[]>([]);
+  const saved = useRef(false);
+  useEffect(
+    () => () => {
+      if (editing && !saved.current) removePhotos(added.current).catch(() => undefined);
+    },
+    [editing],
+  );
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   if (!report) return null;
 
   const persist = (next: InspectionItem[]) => {
+    if (editing) return;
     if (saveTimer.current) clearTimeout(saveTimer.current);
     saveTimer.current = setTimeout(async () => {
       const { error } = await supabase.from("inspection_reports").update({ items: next }).eq("id", id);
@@ -96,6 +107,10 @@ function InspectionPage() {
     if (error) {
       toast.error("Impossible de terminer la ronde. Réessayez.");
       return;
+    }
+    if (editing) {
+      saved.current = true;
+      removePhotos(removed.current).catch(() => undefined);
     }
     await queryClient.invalidateQueries({ queryKey: ["reports"] });
     await queryClient.invalidateQueries({ queryKey: ["report", id] });
@@ -139,7 +154,13 @@ function InspectionPage() {
           <h2 className="eyebrow mb-2">{group.category}</h2>
           <div className="space-y-2">
             {group.items.map((item) => (
-              <ItemRow key={item.id} reportId={id} item={item} onChange={(patch) => update(item.id, patch)} />
+              <ItemRow key={item.id} reportId={id} item={item} onChange={(patch) => update(item.id, patch)}
+                onUploaded={(p) => { if (editing) added.current.push(p); }}
+                onRemoved={(p) => {
+                  if (!editing) removePhotos([p]).catch(() => undefined);
+                  else if (added.current.includes(p)) { added.current = added.current.filter((x) => x !== p); removePhotos([p]).catch(() => undefined); }
+                  else removed.current.push(p);
+                }} />
             ))}
           </div>
         </section>
@@ -174,7 +195,11 @@ function ItemRow({
   reportId,
   item,
   onChange,
+  onUploaded,
+  onRemoved,
 }: {
+  onUploaded: (path: string) => void;
+  onRemoved: (path: string) => void;
   reportId: string;
   item: InspectionItem;
   onChange: (patch: Partial<InspectionItem> | ((item: InspectionItem) => Partial<InspectionItem>)) => void;
@@ -191,6 +216,7 @@ function ItemRow({
     for (const file of list) {
       try {
         const path = await uploadPhoto(reportId, item.id, file);
+        onUploaded(path);
         onChange((cur) => ({ photos: [...(cur.photos ?? []), path] }));
       } catch {
         toast.error("Photo non envoyée. Vérifiez votre connexion.");
@@ -202,7 +228,7 @@ function ItemRow({
 
   const removePhoto = async (path: string) => {
     onChange((cur) => ({ photos: (cur.photos ?? []).filter((p) => p !== path) }));
-    removePhotos([path]).catch(() => undefined);
+    onRemoved(path);
   };
 
   return (
