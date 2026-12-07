@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildItems, computeOverallStatus, countStartedToday, markRemainingOk, type InspectionItem } from "./inspection";
+import { buildItems, computeOverallStatus, countStartedToday, markRemainingOk, parseItems, type InspectionItem } from "./inspection";
 import { CONTROL_POINTS } from "./control-points";
 
 const item = (status: InspectionItem["status"]): InspectionItem => ({
@@ -11,6 +11,26 @@ const item = (status: InspectionItem["status"]): InspectionItem => ({
 });
 
 describe("inspection rules", () => {
+  it("excludes seat belts from new rounds and existing reports", () => {
+    expect(buildItems(CONTROL_POINTS).some((i) => i.id === "cab-belts")).toBe(false);
+    const kept = { ...item("issue"), id: "cab-brakes" };
+    expect(parseItems([
+      { ...item("issue"), id: "cab-belts" },
+      { ...item("ok"), label: "Ceintures de sécurité" },
+      kept,
+    ])).toEqual([kept]);
+  });
+
+  it("excludes the spare wheel from new rounds and existing reports", () => {
+    expect(buildItems(CONTROL_POINTS).some((i) => i.id === "tyre-spare")).toBe(false);
+    const kept = { ...item("ok"), id: "tyre-wear" };
+    expect(parseItems([
+      { ...item("issue"), id: "tyre-spare" },
+      { ...item("ok"), label: "Roue de secours" },
+      kept,
+    ])).toEqual([kept]);
+  });
+
   it("a round with at least one faulty point is flagged as having issues", () => {
     expect(computeOverallStatus([item("ok"), item("issue"), item("skipped")])).toBe("issues");
   });

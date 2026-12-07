@@ -62,7 +62,15 @@ export function groupByCategory(items: InspectionItem[]) {
 }
 
 export function parseItems(value: unknown): InspectionItem[] {
-  return Array.isArray(value) ? (value as InspectionItem[]) : [];
+  if (!Array.isArray(value)) return [];
+  // Also exclude retired points from cached reports and previously opened rounds.
+  return (value as InspectionItem[]).filter(
+    (item) =>
+      item.id !== "cab-belts" &&
+      item.id !== "tyre-spare" &&
+      item.label !== "Ceintures de sécurité" &&
+      item.label !== "Roue de secours",
+  );
 }
 
 export function formatShortDate(iso: string) {

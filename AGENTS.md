@@ -34,6 +34,7 @@ use the editor.
 - Access is enforced by database row rules using roles in `user_roles` (`admin` = fleet manager, `driver`), never by hiding UI alone; new sign-ups get `driver`, the first account ever also gets `admin`.
 - Inspection rounds belong to their creator (`created_by`); drivers see their own, admins see all — keep this when adding report features.
 - Checklist points live in `src/lib/control-points.ts`; round outcome rules live in `src/lib/inspection.ts` with tests next to it.
+- Retired checklist points are excluded by `parseItems` as well as removed from stored reports; this keeps cached report views, editing, and PDF exports consistent with the active checklist.
 - Anomaly photos live in the private `inspection-photos` bucket under `<report_id>/<item_id>/…`; storage rules reuse report access (`can_access_report`), and items keep the paths in `photos`. Delete a report's photos before the report row.
 - PDF reports are generated in the browser (`src/lib/report-pdf.ts`) and always list every checked point, notes and photos.
 - Trailers (`Remorque`, `Semi-remorque`) get their own checklist via `controlPointsFor(vehicle_type)`.
