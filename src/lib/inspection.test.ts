@@ -11,6 +11,25 @@ const item = (status: InspectionItem["status"]): InspectionItem => ({
 });
 
 describe("inspection rules", () => {
+  it("renames the first-aid kit to Valise ADR without changing historical evidence", () => {
+    expect(buildItems(CONTROL_POINTS).find((i) => i.id === "safe-firstaid")?.label).toBe("Valise ADR");
+    const old = { ...item("issue"), id: "safe-firstaid", label: "Trousse de secours", note: "À vérifier", photos: ["report/safe-firstaid/photo.jpg"] };
+    expect(parseItems([old])).toEqual([{ ...old, label: "Valise ADR" }]);
+    expect(old.label).toBe("Trousse de secours");
+  });
+
+  it("removes Constat amiable from new rounds and historical reports", () => {
+    expect(buildItems(CONTROL_POINTS).some((i) => i.id === "doc-report")).toBe(false);
+    const kept = { ...item("ok"), id: "doc-papers" };
+    const result = parseItems([
+      { ...item("issue"), id: "doc-report" },
+      { ...item("issue"), label: "Constat amiable" },
+      kept,
+    ]);
+    expect(result).toEqual([kept]);
+    expect(computeOverallStatus(result)).toBe("ok");
+  });
+
   it("excludes seat belts from new rounds and existing reports", () => {
     expect(buildItems(CONTROL_POINTS).some((i) => i.id === "cab-belts")).toBe(false);
     const kept = { ...item("issue"), id: "cab-brakes" };

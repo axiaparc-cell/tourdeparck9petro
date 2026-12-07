@@ -22,9 +22,8 @@ export const CONTROL_POINTS: ControlPoint[] = [
   { id: "cab-horn", label: "Klaxon", category: "Cabine" },
   { id: "safe-vest", label: "Gilet et triangle", category: "Sécurité" },
   { id: "safe-extinguisher", label: "Extincteur", category: "Sécurité" },
-  { id: "safe-firstaid", label: "Trousse de secours", category: "Sécurité" },
+  { id: "safe-firstaid", label: "Valise ADR", category: "Sécurité" },
   { id: "doc-papers", label: "Carte grise et assurance", category: "Documents" },
-  { id: "doc-report", label: "Constat amiable", category: "Documents" },
 ];
 
 // Checklist for trailers and semi-trailers: no engine or cab, but coupling and load checks.

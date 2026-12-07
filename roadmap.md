@@ -13,3 +13,4 @@
 - [x] Résumé PDF de plusieurs rapports sélectionnés
 - [x] Pendant la ronde : bouton « Tout le reste conforme »
 - [x] Retirer ceintures et roue de secours des nouvelles rondes et des rapports existants, puis vérifier
+- [x] Remplacer trousse de secours par Valise ADR et supprimer constat amiable, anciens rapports inclus

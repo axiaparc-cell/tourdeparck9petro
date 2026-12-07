@@ -63,13 +63,19 @@ export function groupByCategory(items: InspectionItem[]) {
 
 export function parseItems(value: unknown): InspectionItem[] {
   if (!Array.isArray(value)) return [];
-  // Also exclude retired points from cached reports and previously opened rounds.
+  // Normalize cached reports too, retaining notes, photos, statuses and stable IDs.
   return (value as InspectionItem[]).filter(
     (item) =>
       item.id !== "cab-belts" &&
       item.id !== "tyre-spare" &&
+      item.id !== "doc-report" &&
       item.label !== "Ceintures de sécurité" &&
-      item.label !== "Roue de secours",
+      item.label !== "Roue de secours" &&
+      item.label !== "Constat amiable",
+  ).map((item) =>
+    item.id === "safe-firstaid" || item.label === "Trousse de secours"
+      ? { ...item, label: "Valise ADR" }
+      : item,
   );
 }
 
