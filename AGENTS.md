@@ -37,4 +37,5 @@ use the editor.
 - Retired checklist points are excluded by `parseItems` as well as removed from stored reports; this keeps cached report views, editing, and PDF exports consistent with the active checklist.
 - Anomaly photos live in the private `inspection-photos` bucket under `<report_id>/<item_id>/…`; storage rules reuse report access (`can_access_report`), and items keep the paths in `photos`. Delete a report's photos before the report row.
 - PDF reports are generated in the browser (`src/lib/report-pdf.ts`) and always list every checked point, notes and photos.
+- Selected-report downloads use `src/lib/report-archive.ts` to package the summary and full PDFs with unique entry names; generate before a separate download click to retain mobile user activation.
 - Trailers (`Remorque`, `Semi-remorque`) get their own checklist via `controlPointsFor(vehicle_type)`.

@@ -3,7 +3,8 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Check, ChevronRight, FileText, Loader2, X } from "lucide-react";
 import { toast } from "sonner";
-import { buildSummaryPdf, downloadBlob } from "@/lib/report-pdf";
+import { downloadBlob } from "@/lib/report-pdf";
+import { buildReportArchive } from "@/lib/report-archive";
 import { reportsQuery } from "@/lib/queries";
 import { formatShortDate } from "@/lib/inspection";
 import { StatusDot, StatusLabel } from "@/components/StatusDot";
@@ -37,26 +38,28 @@ function ReportsPage() {
   const [selecting, setSelecting] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
-  const toggle = (id: string) =>
+  const [archive, setArchive] = useState<Blob | null>(null);
+  const toggle = (id: string) => {
+    setArchive(null);
     setSelected((prev) => {
       const next = new Set(prev);
       if (next.has(id)) next.delete(id);
       else next.add(id);
       return next;
     });
+  };
   const stopSelecting = () => {
     setSelecting(false);
     setSelected(new Set());
+    setArchive(null);
   };
   const makeSummary = async () => {
     setBusy(true);
     try {
       const chosen = reports.filter((r) => selected.has(r.id));
-      const blob = await buildSummaryPdf(chosen);
-      downloadBlob(blob, `resume-rondes-${new Date().toISOString().slice(0, 10)}.pdf`);
-      stopSelecting();
+      setArchive(await buildReportArchive(chosen));
     } catch {
-      toast.error("Impossible de générer le résumé. Réessayez.");
+      toast.error("Impossible de préparer le résumé et les rapports. Réessayez.");
     } finally {
       setBusy(false);
     }
@@ -69,6 +72,7 @@ function ReportsPage() {
         <h1 className="text-lg font-semibold text-foreground">Rapports</h1>
         <button
           type="button"
+          disabled={busy}
           onClick={() => (selecting ? stopSelecting() : setSelecting(true))}
           className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-foreground hover:border-border-strong"
         >
@@ -77,7 +81,7 @@ function ReportsPage() {
         </button>
       </div>
       {selecting && (
-        <p className="text-xs text-muted-foreground">Touchez les rapports à inclure dans le résumé.</p>
+        <p className="text-xs text-muted-foreground">Le ZIP contient le résumé PDF et chaque rapport complet avec ses points, remarques et photos.</p>
       )}
       <div className="flex gap-1.5 overflow-x-auto">
         {FILTERS.map((f) => (
@@ -104,6 +108,7 @@ function ReportsPage() {
               <button
                 key={r.id}
                 type="button"
+                disabled={busy}
                 aria-pressed={selected.has(r.id)}
                 onClick={() => toggle(r.id)}
                 className={cn("panel flex w-full items-center gap-3 p-3 text-left", selected.has(r.id) && "border-primary bg-primary/10")}
@@ -144,12 +149,19 @@ function ReportsPage() {
       {selecting && (
         <button
           type="button"
-          onClick={makeSummary}
+          onClick={() => {
+            if (archive) {
+              downloadBlob(archive, `resume-et-rapports-${new Date().toISOString().slice(0, 10)}.zip`);
+              stopSelecting();
+            } else {
+              void makeSummary();
+            }
+          }}
           disabled={selected.size === 0 || busy}
           className="sticky bottom-20 flex w-full items-center justify-center gap-2 rounded-xl bg-primary py-3.5 font-semibold text-primary-foreground shadow-glow-primary disabled:opacity-40"
         >
           {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileText className="h-4 w-4" />}
-          Créer le résumé PDF ({selected.size})
+          {busy ? "Préparation des PDF…" : archive ? "Télécharger le ZIP" : `Préparer résumé + rapports (${selected.size})`}
         </button>
       )}
     </div>

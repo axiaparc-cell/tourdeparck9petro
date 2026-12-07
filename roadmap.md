@@ -11,6 +11,7 @@
 - [x] Rapports terminés : télécharger / envoyer en PDF complet (tous les points + photos) ; suppression réservée au gestionnaire
 - [x] Paramètres : ajouter poids lourds (tracteur, porteur) et remorques (remorque, semi-remorque)
 - [x] Résumé PDF de plusieurs rapports sélectionnés
+- [x] Télécharger le résumé avec tous les PDF complets sélectionnés dans un ZIP, puis vérifier
 - [x] Pendant la ronde : bouton « Tout le reste conforme »
 - [x] Retirer ceintures et roue de secours des nouvelles rondes et des rapports existants, puis vérifier
 - [x] Remplacer trousse de secours par Valise ADR et supprimer constat amiable, anciens rapports inclus
